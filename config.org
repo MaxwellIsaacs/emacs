@@ -1674,11 +1674,13 @@ The design decisions:
   jump around.
 - *Surface.* One step lighter than the background, the way raised surfaces
   are drawn in macOS dark mode (a darker card read as a hole, 2026-12-03),
-  with a hairline border, generous side padding and airy rows. No scroll bar,
-  no counter.
-- *Padding* is the card's fringe. A child frame paints its fringe with the
-  global =fringe= face (the window background), which showed as a stripe down
-  the left edge, so each card frame gets its own fringe colour when shown.
+  generous padding all round and airy rows. No scroll bar, no counter.
+- *Padding* is the card's border: 14 pixels wide and painted in the card's
+  own colour, so it reads as space, not as a frame. (Earlier attempts: the
+  card's fringe, which child frames paint in the window background, a visible
+  stripe; recolouring that fringe on every show was the prime suspect in two
+  redisplay crashes on 2026-12-03; window margins, which posframe resets.
+  Nothing here touches faces or windows at show time.)
 - *The selection* is a full-width band with an orange bar at its left edge:
   the one accent colour, marking the one thing Enter will act on.
 
@@ -1700,24 +1702,17 @@ The design decisions:
   (setq vertico-posframe-poshandler #'my/posframe-centre
         vertico-posframe-width nil
         vertico-posframe-min-width 80
-        vertico-posframe-border-width 1
-        vertico-posframe-parameters '((left-fringe . 22) (right-fringe . 0)
+        vertico-posframe-border-width 14
+        vertico-posframe-parameters '((left-fringe . 0) (right-fringe . 0)
                                       (line-spacing . 0.35)))
   :config
   ;; width is recomputed per frame, so a big monitor gets a wider card
   (advice-add 'vertico-posframe--show :before
               (lambda (&rest _) (setq vertico-posframe-width (my/posframe-width))))
-  (advice-add 'vertico-posframe--show :after #'my/posframe-paint-fringes)
   (vertico-posframe-mode 1)
   (my/faces
     `(vertico-posframe :background ,(my/color 'bg-alt))
-    `(vertico-posframe-border :background ,(my/color 'base3))))
-
-(defun my/posframe-paint-fringes (&rest _)
-  "Give every posframe child frame a fringe in the card colour."
-  (dolist (frame (frame-list))
-    (when (frame-parameter frame 'posframe-buffer)
-      (set-face-background 'fringe (my/color 'bg-alt) frame))))
+    `(vertico-posframe-border :background ,(my/color 'bg-alt))))
 
 (setq vertico-count-format nil)            ; no "1/5324" counter
 #+end_src

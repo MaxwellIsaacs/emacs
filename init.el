@@ -814,24 +814,17 @@ the frame, default 0.3), :select (focus it, default t)."
   (setq vertico-posframe-poshandler #'my/posframe-centre
         vertico-posframe-width nil
         vertico-posframe-min-width 80
-        vertico-posframe-border-width 1
-        vertico-posframe-parameters '((left-fringe . 22) (right-fringe . 0)
+        vertico-posframe-border-width 14
+        vertico-posframe-parameters '((left-fringe . 0) (right-fringe . 0)
                                       (line-spacing . 0.35)))
   :config
   ;; width is recomputed per frame, so a big monitor gets a wider card
   (advice-add 'vertico-posframe--show :before
               (lambda (&rest _) (setq vertico-posframe-width (my/posframe-width))))
-  (advice-add 'vertico-posframe--show :after #'my/posframe-paint-fringes)
   (vertico-posframe-mode 1)
   (my/faces
     `(vertico-posframe :background ,(my/color 'bg-alt))
-    `(vertico-posframe-border :background ,(my/color 'base3))))
-
-(defun my/posframe-paint-fringes (&rest _)
-  "Give every posframe child frame a fringe in the card colour."
-  (dolist (frame (frame-list))
-    (when (frame-parameter frame 'posframe-buffer)
-      (set-face-background 'fringe (my/color 'bg-alt) frame))))
+    `(vertico-posframe-border :background ,(my/color 'bg-alt))))
 
 (setq vertico-count-format nil)            ; no "1/5324" counter
 
