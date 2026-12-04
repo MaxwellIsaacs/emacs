@@ -3,9 +3,12 @@
 Max's own config, built 2026-12-03 to replace Doom. Read this before touching anything here.
 Max runs Claude Code *inside* Emacs all day; breaking the config breaks the session you may be running in.
 
-**Status:** runs *beside* Doom until Max switches. `~/.emacs.d` is still Doom and is what
-`emacs.service` starts. `~/.config/emacs` is a symlink to this directory. Cutover steps are in
-config.org under "Switching over"; that is Max's call, never do it for him.
+**Status:** Max's main Emacs from 2026-12-03 (run `bin/cutover` to switch). After the switch Doom lives at
+`~/.emacs.d.doom` and `bin/doom` starts it in a window; `~/.config/emacs` (a symlink to this directory) is what
+`emacs.service` loads. Public on GitHub: https://github.com/MaxwellIsaacs/emacs (own repo; `~/sync/dotfiles`
+ignores `emacs/`). **Never commit personal data:** addresses, hosts and accounts go in git-ignored `private.el`
+(loaded first; `defvar`/`defcustom` in config.org never override it). Packages that write state into the config
+root must be pointed at `(my/var ...)`; agent-recall did, with conversation previews.
 
 ## Where things are
 
@@ -19,6 +22,8 @@ config.org under "Switching over"; that is Max's call, never do it for him.
 | `bin/tangle` | Tangle from a shell |
 | `bin/emacs-try` | Start/stop a second daemon (`next`) on this config, beside Doom |
 | `bin/emacs-shot` | Screenshot a hidden frame of a daemon (for checking looks) |
+| `bin/cutover`, `bin/doom` | One-time switch from Doom; start the old Doom in a window |
+| `private.el` / `private.example.el` | Personal settings (git-ignored) / their public template |
 | `~/sync/dotfiles/.doom.d` | The old Doom config, kept for reference |
 
 ## Conventions (keep to them)

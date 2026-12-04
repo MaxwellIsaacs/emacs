@@ -1,0 +1,25 @@
+#!/bin/sh
+# Generated from config.org.  Make this config the main Emacs (see "Switching over").
+set -u
+if [ -z "${CUTOVER_DETACHED:-}" ]; then
+  # Detach, so killing the Emacs this was started from doesn't kill the script.
+  exec systemd-run --user --collect --quiet --unit="emacs-cutover-$(date +%s)" \
+       --setenv=CUTOVER_DETACHED=1 --setenv=DISPLAY="${DISPLAY:-:0}" \
+       --setenv=WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" "$(readlink -f "$0")"
+fi
+say() { notify-send "Emacs cutover" "$1" 2>/dev/null; echo "$1"; }
+if [ ! -d "$HOME/.emacs.d" ]; then say "Already switched (~/.emacs.d is gone)."; exit 0; fi
+timeout 20 emacsclient --eval '(progn (save-some-buffers t) t)' >/dev/null 2>&1
+if timeout 5 emacsclient -s next --eval t >/dev/null 2>&1; then
+  timeout 20 emacsclient -s next --eval '(progn (save-some-buffers t) t)' >/dev/null 2>&1
+  timeout 30 emacsclient -s next --eval '(kill-emacs)' >/dev/null 2>&1
+fi
+mv "$HOME/.emacs.d" "$HOME/.emacs.d.doom" || { say "Couldn't move ~/.emacs.d; nothing changed."; exit 1; }
+systemctl --user restart emacs.service
+for i in $(seq 1 120); do timeout 3 emacsclient --eval t >/dev/null 2>&1 && break; sleep 2; done
+if timeout 3 emacsclient --eval t >/dev/null 2>&1; then
+  emacsclient -c -n
+  say "Done. SPC j r resumes Claude sessions, SPC q l restores files."
+else
+  say "The new daemon didn't answer. bin/doom still works; see journalctl --user -u emacs."
+fi

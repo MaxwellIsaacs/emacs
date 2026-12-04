@@ -7456,15 +7456,25 @@ and still what =emacs.service= starts. To try this one without touching that:
 The second daemon has its own server name, so =emacsclient= from scripts keeps
 reaching Doom; only frames opened by =bin/emacs-try= are this config.
 
-To switch for good, when it has earned it:
+To switch for good: =bin/cutover=. It
 
-1. =mv ~/.emacs.d ~/.emacs.d.doom= (Emacs prefers =~/.emacs.d= over
-   =~/.config/emacs=, which is already a link to this directory).
-2. =systemctl --user restart emacs=
-3. Update the two "doom" leftovers listed under [[*The desktop contract]].
+1. saves every modified buffer in both daemons (Doom and =next=),
+2. stops =next= (two daemons on one =var/= would fight over the session,
+   the elfeed database and the usage log),
+3. moves =~/.emacs.d= (Doom) to =~/.emacs.d.doom=; Emacs prefers =~/.emacs.d=
+   over =~/.config/emacs=, which already links here,
+4. restarts =emacs.service=, which now loads this config, and opens a frame.
 
-To go back: =mv ~/.emacs.d.doom ~/.emacs.d= and restart. Nothing here writes
-outside this directory, =~/org= and =~/.claude=, so the two never fight.
+It re-runs itself under =systemd-run= first, so it finishes even when started
+from a terminal /inside/ the Emacs it is about to restart. Agent sessions open
+in the old daemon end with it; =SPC j r= resumes any of them with full history,
+and =SPC q l= restores the last saved files and workspaces.
+
+Doom stays installed. =bin/doom= starts it as an ordinary window (not a
+daemon) whenever something needs the old setup; it reads =~/.doom.d= as
+before. To go back entirely: =mv ~/.emacs.d.doom ~/.emacs.d= and restart the
+service. Nothing here writes outside this directory, =~/org= and =~/.claude=,
+so the two never fight.
 
 #+begin_src sh :tangle bin/emacs-try :shebang "#!/bin/sh" :results silent
 # Generated from config.org.  Run this config in a second daemon, beside Doom.
@@ -7478,6 +7488,38 @@ if ! emacsclient -s next --eval t >/dev/null 2>&1; then
   emacs --init-directory "$dir" --daemon=next || exit 1
 fi
 exec emacsclient -s next -c -n "$@"
+#+end_src
+
+#+begin_src sh :tangle bin/cutover :shebang "#!/bin/sh" :results silent
+# Generated from config.org.  Make this config the main Emacs (see "Switching over").
+set -u
+if [ -z "${CUTOVER_DETACHED:-}" ]; then
+  # Detach, so killing the Emacs this was started from doesn't kill the script.
+  exec systemd-run --user --collect --quiet --unit="emacs-cutover-$(date +%s)" \
+       --setenv=CUTOVER_DETACHED=1 --setenv=DISPLAY="${DISPLAY:-:0}" \
+       --setenv=WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" "$(readlink -f "$0")"
+fi
+say() { notify-send "Emacs cutover" "$1" 2>/dev/null; echo "$1"; }
+if [ ! -d "$HOME/.emacs.d" ]; then say "Already switched (~/.emacs.d is gone)."; exit 0; fi
+timeout 20 emacsclient --eval '(progn (save-some-buffers t) t)' >/dev/null 2>&1
+if timeout 5 emacsclient -s next --eval t >/dev/null 2>&1; then
+  timeout 20 emacsclient -s next --eval '(progn (save-some-buffers t) t)' >/dev/null 2>&1
+  timeout 30 emacsclient -s next --eval '(kill-emacs)' >/dev/null 2>&1
+fi
+mv "$HOME/.emacs.d" "$HOME/.emacs.d.doom" || { say "Couldn't move ~/.emacs.d; nothing changed."; exit 1; }
+systemctl --user restart emacs.service
+for i in $(seq 1 120); do timeout 3 emacsclient --eval t >/dev/null 2>&1 && break; sleep 2; done
+if timeout 3 emacsclient --eval t >/dev/null 2>&1; then
+  emacsclient -c -n
+  say "Done. SPC j r resumes Claude sessions, SPC q l restores files."
+else
+  say "The new daemon didn't answer. bin/doom still works; see journalctl --user -u emacs."
+fi
+#+end_src
+
+#+begin_src sh :tangle bin/doom :shebang "#!/bin/sh" :results silent
+# Generated from config.org.  Start the old Doom setup in its own window.
+exec emacs --init-directory "$HOME/.emacs.d.doom" "$@"
 #+end_src
 
 * Left behind
