@@ -1,0 +1,12 @@
+#!/bin/sh
+# Generated from config.org.  Run this config in a second daemon, beside Doom.
+#   emacs-try          start the daemon "next" if needed and open a frame
+#   emacs-try --stop   shut it down
+dir=$(dirname "$(dirname "$(readlink -f "$0")")")
+if [ "$1" = "--stop" ]; then
+  exec emacsclient -s next --eval '(kill-emacs)'
+fi
+if ! emacsclient -s next --eval t >/dev/null 2>&1; then
+  emacs --init-directory "$dir" --daemon=next || exit 1
+fi
+exec emacsclient -s next -c -n "$@"

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Regenerate init.el, early-init.el, lisp/ and themes/ from config.org.
+cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
+exec emacs --batch -l org --eval '(let ((org-confirm-babel-evaluate nil)) (org-babel-tangle-file "config.org"))' 2>&1 | grep -v '^Loading'

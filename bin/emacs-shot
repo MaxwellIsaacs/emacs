@@ -1,0 +1,19 @@
+#!/bin/sh
+# emacs-shot OUT.png ['ELISP to run in the frame first'] [SERVER]
+# Screenshot a frame of a running daemon without showing it: the frame is
+# titled "emacs-shot", which a runtime sway rule sends to the scratchpad.
+# For checking visual changes from a script or an agent session.
+out=$1; expr=${2:-nil}; server=${3:-next}
+swaymsg 'no_focus [title="^emacs-shot"]' >/dev/null
+swaymsg 'for_window [title="^emacs-shot"] move scratchpad' >/dev/null
+emacsclient -s "$server" --eval "
+(let ((f (make-frame '((name . \"emacs-shot\") (width . 150) (height . 46)
+                       (window-system . x) (display . \"$DISPLAY\")))))
+  (with-selected-frame f
+    (delete-other-windows)
+    $expr
+    (redisplay t) (sit-for 1.0) (redisplay t)
+    (let ((png (x-export-frames f 'png)))
+      (with-temp-file \"$out\" (set-buffer-multibyte nil) (insert png))))
+  (delete-frame f)
+  \"$out\")"

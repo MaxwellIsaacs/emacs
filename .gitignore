@@ -1,0 +1,11 @@
+var/
+private.el
+*.elc
+*~
+\#*\#
+.agent-shell/
+# runtime state that some packages write to the config root
+agent-recall/
+agent/
+cache/
+auto-save-list/

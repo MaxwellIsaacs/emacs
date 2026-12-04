@@ -1,0 +1,170 @@
+;;; paper-themes.el --- palette and Modus mapping for paper / paper-dark -*- lexical-binding: t; -*-
+;; Generated from config.org.  Do not edit.
+
+(require 'cl-lib)
+(require 'color)
+(require-theme 'modus-themes)
+
+(defconst paper-themes-colors
+  '((dark
+     (bg . "#1f2124") (bg-alt . "#25282c")
+     (base0 . "#17191b") (base1 . "#2b2e33") (base2 . "#33373c") (base3 . "#3e4349")
+     (base4 . "#585e66") (base5 . "#7d8590") (base6 . "#a8a49c") (base7 . "#c4c0b8")
+     (base8 . "#e6e2da") (fg . "#d8d4cc")
+     (red . "#d0786a") (orange . "#ff6a13") (green . "#a3b38c") (teal . "#8fb3ad")
+     (yellow . "#d9b77a") (blue . "#88a4c0") (dark-blue . "#6c88a4")
+     (magenta . "#c098b0") (violet . "#a89cc8") (cyan . "#8fbcbb") (dark-cyan . "#7aa5a8"))
+    (light
+     (bg . "#f2eee6") (bg-alt . "#e9e4da")
+     (base0 . "#f8f5ef") (base1 . "#e6e0d4") (base2 . "#ddd6c8") (base3 . "#cfc7b7")
+     (base4 . "#b3ab9c") (base5 . "#8a8378") (base6 . "#5e584f") (base7 . "#45403a")
+     (base8 . "#2e2a25") (fg . "#2e2a25")
+     (red . "#b0402f") (orange . "#e0561b") (green . "#5f7046") (teal . "#5a7d7a")
+     (yellow . "#a8792b") (blue . "#4c6a88") (dark-blue . "#3b5368")
+     (magenta . "#8b5a7a") (violet . "#6e5f8f") (cyan . "#4f7a80") (dark-cyan . "#3d6066")))
+  "The paper palette: (VARIANT (NAME . HEX) ...).")
+
+(defun paper-themes--mix (a b alpha)
+  "Blend ALPHA of colour A into colour B."
+  (apply #'color-rgb-to-hex
+         (append (cl-mapcar (lambda (x y) (+ (* alpha x) (* (- 1 alpha) y)))
+                            (color-name-to-rgb a) (color-name-to-rgb b))
+                 '(2))))
+
+(defun paper-themes--palette (variant)
+  "A full Modus palette for VARIANT (`dark' or `light')."
+  (let-alist (alist-get variant paper-themes-colors)
+    (cl-flet ((tint (hue strength) (paper-themes--mix hue .bg strength)))
+      (append
+       `(;; surfaces and text
+         (bg-main ,.bg) (bg-dim ,.bg-alt) (bg-active ,.base3) (bg-inactive ,.base1)
+         (fg-main ,.fg) (fg-dim ,.base5) (fg-alt ,.base6) (border ,.base3)
+         ;; hues: five Modus variants collapse onto the paper ones
+         (red ,.red) (red-warmer ,.orange) (red-cooler ,.red) (red-faint ,.red) (red-intense ,.red)
+         (green ,.green) (green-warmer ,.green) (green-cooler ,.teal) (green-faint ,.green) (green-intense ,.green)
+         (yellow ,.yellow) (yellow-warmer ,.yellow) (yellow-cooler ,.yellow) (yellow-faint ,.yellow) (yellow-intense ,.yellow)
+         (blue ,.blue) (blue-warmer ,.blue) (blue-cooler ,.dark-blue) (blue-faint ,.blue) (blue-intense ,.blue)
+         (magenta ,.magenta) (magenta-warmer ,.magenta) (magenta-cooler ,.violet) (magenta-faint ,.magenta) (magenta-intense ,.magenta)
+         (cyan ,.cyan) (cyan-warmer ,.cyan) (cyan-cooler ,.dark-cyan) (cyan-faint ,.cyan) (cyan-intense ,.cyan)
+         (rust ,.orange) (gold ,.yellow) (olive ,.green) (slate ,.dark-blue)
+         (indigo ,.violet) (maroon ,.magenta) (pink ,.magenta)
+         ;; tinted backgrounds: the hue blended into the background
+         ,@(cl-loop for (name . hue) in `((red . ,.red) (green . ,.green) (yellow . ,.yellow)
+                                           (blue . ,.blue) (magenta . ,.magenta) (cyan . ,.cyan))
+                    append `((,(intern (format "bg-%s-intense" name)) ,(tint hue 0.45))
+                             (,(intern (format "bg-%s-subtle" name))  ,(tint hue 0.25))
+                             (,(intern (format "bg-%s-nuanced" name)) ,(tint hue 0.10))
+                             (,(intern (format "bg-graph-%s-0" name)) ,hue)
+                             (,(intern (format "bg-graph-%s-1" name)) ,(tint hue 0.5))))
+         (bg-clay ,(tint .red 0.2)) (fg-clay ,.red) (bg-ochre ,(tint .yellow 0.2)) (fg-ochre ,.yellow)
+         (bg-lavender ,(tint .violet 0.2)) (fg-lavender ,.violet) (bg-sage ,(tint .green 0.2)) (fg-sage ,.green)
+         ;; interface
+         (bg-completion ,.base2) (bg-hover ,.base3) (bg-hover-secondary ,.base2)
+         (bg-hl-line ,.bg-alt) (bg-region ,.base2) (fg-region unspecified)
+         (bg-mode-line-active ,.base1) (fg-mode-line-active ,.base7) (border-mode-line-active ,.base1)
+         (bg-mode-line-inactive ,.bg-alt) (fg-mode-line-inactive ,.base4) (border-mode-line-inactive ,.bg-alt)
+         (modeline-err ,.red) (modeline-warning ,.yellow) (modeline-info ,.teal)
+         (bg-tab-bar ,.bg-alt) (bg-tab-current ,.bg) (bg-tab-other ,.base1)
+         (bg-paren-match ,.base3) (bg-paren-expression ,.base1)
+         ;; diffs
+         (bg-added ,(tint .green 0.18)) (bg-added-faint ,(tint .green 0.10)) (bg-added-refine ,(tint .green 0.34))
+         (bg-added-fringe ,.green) (fg-added ,.green) (fg-added-intense ,.green)
+         (bg-changed ,(tint .yellow 0.18)) (bg-changed-faint ,(tint .yellow 0.10)) (bg-changed-refine ,(tint .yellow 0.34))
+         (bg-changed-fringe ,.yellow) (fg-changed ,.yellow) (fg-changed-intense ,.yellow)
+         (bg-removed ,(tint .red 0.18)) (bg-removed-faint ,(tint .red 0.10)) (bg-removed-refine ,(tint .red 0.34))
+         (bg-removed-fringe ,.red) (fg-removed ,.red) (fg-removed-intense ,.red)
+         (bg-diff-context ,.bg-alt)
+         ;; terminal colours (vterm, ansi-color): "black" must stay readable on bg
+         (bg-term-black ,.base2) (fg-term-black ,.base2)
+         (bg-term-black-bright ,.base4) (fg-term-black-bright ,.base4)
+         (bg-term-white ,.base7) (fg-term-white ,.base7)
+         (bg-term-white-bright ,.base8) (fg-term-white-bright ,.base8)
+
+         ;; roles
+         (cursor ,.orange)
+         (err ,.red) (warning ,.orange) (info ,.teal)
+         (keybind ,.blue) (name ,.fg) (identifier ,.yellow)
+         (fg-prompt ,.blue)
+         (accent-0 ,.blue) (accent-1 ,.teal) (accent-2 ,.yellow) (accent-3 ,.magenta)
+         (fg-completion-match-0 ,.orange) (fg-completion-match-1 ,.blue)
+         (fg-completion-match-2 ,.green) (fg-completion-match-3 ,.yellow)
+         (fringe unspecified)
+         (fg-line-number-inactive ,.base4) (fg-line-number-active ,.base6)
+         (bg-line-number-inactive unspecified) (bg-line-number-active unspecified)
+         (bg-button-active ,.base2) (bg-button-inactive ,.bg-alt)
+         ;; search: the current match is the one loud thing on screen
+         (bg-search-current ,.orange) (fg-search-current ,.bg)
+         (bg-search-lazy ,.base3) (fg-search-lazy ,.fg)
+         (bg-search-static ,.base3) (fg-search-static ,.fg)
+         (bg-search-replace ,(tint .red 0.45)) (fg-search-replace ,.fg)
+         ;; code
+         (builtin ,.dark-blue) (comment ,.base5) (constant ,.yellow) (docstring ,.green)
+         (fnname ,.dark-cyan) (fnname-call ,.dark-cyan) (keyword ,.blue) (preprocessor ,.blue)
+         (property ,.base7) (string ,.green) (type ,.yellow)
+         (variable ,.base7) (variable-use ,.base7) (number ,.yellow)
+         (operator ,.base6) (punctuation ,.base6) (bracket ,.base6) (delimiter ,.base6)
+         (rx-backslash ,.magenta) (rx-construct ,.teal)
+         (rainbow-0 ,.base6) (rainbow-1 ,.blue) (rainbow-2 ,.green) (rainbow-3 ,.yellow)
+         (rainbow-4 ,.magenta) (rainbow-5 ,.teal) (rainbow-6 ,.violet) (rainbow-7 ,.cyan) (rainbow-8 ,.red)
+         ;; prose: headings are plain text; size and weight carry hierarchy
+         ,@(cl-loop for n from 0 to 8
+                    collect `(,(intern (format "fg-heading-%d" n)) ,(if (< n 4) .fg .base7)))
+         (fg-link ,.blue) (underline-link ,.base4)
+         (fg-link-visited ,.magenta) (underline-link-visited ,.base4)
+         (fg-link-symbolic ,.teal) (underline-link-symbolic ,.base4)
+         (fg-prose-code ,.yellow) (fg-prose-verbatim ,.teal) (fg-prose-macro ,.violet)
+         (prose-todo ,.orange) (prose-done ,.green)
+         (prose-metadata ,.base4) (prose-metadata-value ,.base5)
+         (prose-table ,.base6) (prose-table-formula ,.magenta) (prose-tag ,.base5)
+         (bg-prose-block-contents ,.bg-alt) (bg-prose-block-delimiter ,.bg-alt)
+         (fg-prose-block-delimiter ,.base4)
+         (docmarkup ,.base5)
+         ;; dates (agenda, calendar)
+         (date-common ,.blue) (date-deadline ,.red) (date-deadline-subtle ,.red)
+         (date-scheduled ,.yellow) (date-scheduled-subtle ,.yellow)
+         (date-event ,.base6) (date-range ,.base6) (date-now ,.fg)
+         (date-weekday ,.base6) (date-weekend ,.base5)
+         (date-holiday ,.magenta) (date-holiday-other ,.blue)
+         ;; mail
+         (mail-cite-0 ,.blue) (mail-cite-1 ,.yellow) (mail-cite-2 ,.teal) (mail-cite-3 ,.magenta)
+         (mail-part ,.base5) (mail-recipient ,.blue) (mail-subject ,.fg) (mail-other ,.base6)
+         ;; marks (dired, ibuffer, mail lists)
+         (bg-mark-delete ,(tint .red 0.25)) (fg-mark-delete ,.red)
+         (bg-mark-select ,(tint .blue 0.25)) (fg-mark-select ,.blue)
+         (bg-mark-other ,(tint .yellow 0.25)) (fg-mark-other ,.yellow))
+       (symbol-value (if (eq variant 'dark)
+                         'modus-themes-vivendi-palette
+                       'modus-themes-operandi-palette))))))
+
+(defconst paper-themes-dark-palette (paper-themes--palette 'dark))
+(defconst paper-themes-light-palette (paper-themes--palette 'light))
+(defvar paper-themes-user-palette nil "Unused; Modus wants a variable here.")
+(defvar paper-themes-overrides nil "Unused; Modus wants a variable here.")
+
+(defconst paper-themes-faces
+  '(`(mode-line ((,c :background ,bg-mode-line-active :foreground ,fg-mode-line-active :box nil)))
+    `(mode-line-inactive ((,c :background ,bg-mode-line-inactive :foreground ,fg-mode-line-inactive :box nil)))
+    `(header-line ((,c :background ,bg-main :foreground ,fg-dim :box nil)))
+    `(header-line-inactive ((,c :background ,bg-main :foreground ,fg-dim :box nil)))
+    `(fringe ((,c :background ,bg-main :foreground ,border)))
+    `(vertical-border ((,c :foreground ,bg-inactive)))
+    `(window-divider ((,c :foreground ,bg-inactive)))
+    `(window-divider-first-pixel ((,c :foreground ,bg-inactive)))
+    `(window-divider-last-pixel ((,c :foreground ,bg-inactive)))
+    `(hl-line ((,c :background ,bg-hl-line :underline nil :extend t)))
+    `(bold ((,c :weight semibold)))
+    `(minibuffer-prompt ((,c :foreground ,fg-prompt :weight semibold)))
+    `(font-lock-comment-face ((,c :foreground ,comment :slant italic)))
+    `(org-document-title ((,c :foreground ,fg-main :weight bold :height 1.6)))
+    `(org-ellipsis ((,c :foreground ,fg-dim :underline nil)))
+    `(org-drawer ((,c :inherit fixed-pitch :foreground ,prose-metadata :height 0.9)))
+    `(org-special-keyword ((,c :inherit fixed-pitch :foreground ,prose-metadata :height 0.9)))
+    `(org-property-value ((,c :inherit fixed-pitch :foreground ,prose-metadata-value :height 0.9)))
+    `(org-meta-line ((,c :inherit fixed-pitch :foreground ,prose-metadata :height 0.9)))
+    `(org-block-begin-line ((,c :inherit fixed-pitch :background ,bg-prose-block-delimiter
+                                :foreground ,fg-prose-block-delimiter :height 0.85 :extend t)))
+    `(org-block-end-line ((,c :inherit org-block-begin-line))))
+  "Faces drawn differently from stock Modus.")
+
+(provide 'paper-themes)
+;;; paper-themes.el ends here
