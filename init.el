@@ -337,7 +337,6 @@ KEYMAP must exist, so wrap calls for lazy modes in `with-eval-after-load'."
       which-key-idle-secondary-delay 0.05
       which-key-sort-order #'which-key-key-order-alpha
       which-key-add-column-padding 2
-      which-key-max-display-columns 5
       which-key-separator "  "
       which-key-prefix-prefix "+ ")
 (which-key-mode 1)
@@ -603,17 +602,14 @@ every time, so `my/color' calls inside them follow the theme."
       which-key-prefix-prefix "")
 
 (defun my/which-key-look ()
+  ;; No header line here: which-key sizes its window for its rows only, so a
+  ;; header line pushed the last row out of view (2026-12-03).
   (face-remap-add-relative 'default :background (my/color 'bg-alt))
   (face-remap-add-relative 'fringe :background (my/color 'bg-alt))
-  (setq-local mode-line-format nil
-              header-line-format (propertize " " 'face 'my/which-key-rule
-                                             'display '(space :align-to right))))
+  (setq-local mode-line-format nil))
 (add-hook 'which-key-init-buffer-hook #'my/which-key-look)
 
-(defface my/which-key-rule nil "Hairline above the which-key panel.")
 (my/faces
-  `(my/which-key-rule :height 0.2 :background ,(my/color 'bg-alt)
-                      :overline ,(my/color 'base3) :extend t)
   `(which-key-key-face :foreground ,(my/color 'fg) :weight bold)
   `(which-key-separator-face :foreground ,(my/color 'base4))
   `(which-key-command-description-face :foreground ,(my/color 'base6))
